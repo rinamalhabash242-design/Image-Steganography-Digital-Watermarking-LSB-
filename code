@@ -1,0 +1,40 @@
+clc; clear; close all;
+
+% Load image
+img = imread('peppers.png');
+figure; imshow(img); title('Original Image');
+
+% Watermark text
+watermark_text = 'MyWatermark';
+watermark_bin = reshape(dec2bin(watermark_text,8).'-'0',1,[]);  % Convert text to binary row vector
+
+% Extract red channel
+red_channel = img(:,:,1);
+
+% Flatten red channel to 1D
+red_vector = red_channel(:);
+
+% Make sure watermark fits
+if length(watermark_bin) > length(red_vector)
+    error('Watermark too long for this image!');
+end
+
+% Embed watermark in LSB
+for k = 1:length(watermark_bin)
+    red_vector(k) = bitset(red_vector(k),1,watermark_bin(k));
+end
+
+% Reshape back and assign to image
+img(:,:,1) = reshape(red_vector, size(red_channel));
+
+% Display watermarked image
+figure; imshow(img); title('Watermarked Image');
+
+% Extract watermark
+extracted_bits = zeros(1,length(watermark_bin));
+for k = 1:length(watermark_bin)
+    extracted_bits(k) = bitget(red_vector(k),1);
+end
+
+extracted_text = char(bin2dec(reshape(char(extracted_bits+'0'),8,[]).')).';
+disp('Extracted Watermark:'); disp(extracted_text);
